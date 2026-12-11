@@ -234,6 +234,8 @@ def _from_chart_meta(sym: str, meta: dict, candles: list[dict] | None = None) ->
     Note: for a multi-day chart, meta.chartPreviousClose is the close BEFORE the chart range (e.g. 5 days
     ago), not the previous session, so it is never used as the previous close here."""
     prev = meta.get("previousClose")
+    if prev is None and meta.get("range") == "1d":
+        prev = meta.get("chartPreviousClose")      # one-day chart: the previous session's close
     if prev is None:
         prev = _prev_close_from_candles(meta, candles)
     q = {
@@ -285,7 +287,7 @@ async def quotes(symbols: list[str]) -> dict[str, dict]:
         # v7 refused (crumb). Rebuild quotes from the v8 chart endpoint, which needs no crumb.
         async def viachart(s):
             try:
-                c = await chart(s, "5d", "1d")
+                c = await chart(s, "1d", "1d")
                 if c and c.get("meta", {}).get("regularMarketPrice") is not None:
                     out[s] = _from_chart_meta(s, c["meta"], c.get("candles"))
             except core.ProviderError:
@@ -300,7 +302,7 @@ async def quotes(symbols: list[str]) -> dict[str, dict]:
     if missing and not core.in_cooldown(PROVIDER):
         async def one(s):
             try:
-                c = await chart(s, "5d", "1d")
+                c = await chart(s, "1d", "1d")
                 if c and c.get("meta", {}).get("regularMarketPrice") is not None:
                     out[s] = _from_chart_meta(s, c["meta"], c.get("candles"))
                 else:
