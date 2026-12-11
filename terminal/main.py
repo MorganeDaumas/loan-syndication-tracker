@@ -49,6 +49,9 @@ def _watchlist_symbols() -> set[str]:
 async def lifespan(app: FastAPI):
     _seed_watchlists()
     store.extra_symbols |= _watchlist_symbols()
+    # Credit ETFs are refreshed by the background loop like the core universe (on the cloud, Yahoo's batch
+    # endpoint refuses requests and the per-symbol fallback is too slow for an on-demand fetch).
+    store.extra_symbols |= set(loans.ETF_SYMBOLS) | set(loans.MARKET_SYMBOLS)
     tasks = [asyncio.create_task(store.core_loop()), asyncio.create_task(store.stock_loop()),
              asyncio.create_task(store.flush_ticks_loop()), asyncio.create_task(store.stream_manager_loop()),
              asyncio.create_task(alerts.loop(feeds.calendar)), asyncio.create_task(_warmup())]
