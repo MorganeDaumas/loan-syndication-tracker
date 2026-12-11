@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[oc]
+.venv/
+venv/
+
+# Local data, logs and secrets
+data/
+logs/
+.env
+.streamlit/secrets.toml
+.DS_Store
+
+# Frontend build tooling (the built app in frontend/dist is committed)
+frontend/node_modules/
+
+# Notes privées pour Claude Code (ne pas publier)
+CLAUDE.md
+CLAUDE.local.md

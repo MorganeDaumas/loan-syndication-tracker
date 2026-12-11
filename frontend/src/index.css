@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* light theme */
+  --bg: 244 246 249;
+  --panel: 255 255 255;
+  --panel2: 248 250 252;
+  --line: 226 231 238;
+  --ink: 17 24 39;
+  --mute: 92 103 120;
+  --faint: 148 160 178;
+  --up: 0 148 82;
+  --down: 214 45 56;
+  --flat: 128 138 152;
+  --accent: 37 99 235;
+  --warn: 196 128 0;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+  --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
+  color-scheme: light;
+}
+.dark {
+  --bg: 6 8 12;
+  --panel: 12 15 21;
+  --panel2: 17 21 29;
+  --line: 30 36 48;
+  --ink: 230 235 242;
+  --mute: 139 149 166;
+  --faint: 88 98 115;
+  --up: 34 197 110;
+  --down: 244 70 80;
+  --flat: 128 138 152;
+  --accent: 59 130 246;
+  --warn: 234 179 8;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+  --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-bg text-ink font-sans antialiased;
+  font-size: 13px;
+  font-feature-settings: "cv11", "ss01";
+}
+.num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+.mono { @apply font-mono; font-variant-numeric: tabular-nums; }
+
+/* scrollbars */
+* { scrollbar-width: thin; scrollbar-color: rgb(var(--line)) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: rgb(var(--line)); border-radius: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+.panel { @apply bg-panel border border-line rounded-xl; }
+.panel-head { @apply flex items-center justify-between gap-2 px-3.5 pt-3 pb-2; }
+.panel-title { @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-mute; }
+.chip { @apply inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-2xs text-mute; }
+.btn { @apply inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel2 px-2.5 py-1 text-xs text-ink hover:border-accent/60 hover:text-ink transition-colors; }
+.btn-primary { @apply inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent/90 transition-colors; }
+.seg { @apply inline-flex rounded-lg border border-line bg-panel2 p-0.5; }
+.seg > button { @apply px-2 py-0.5 text-2xs font-medium text-mute rounded-md transition-colors; }
+.seg > button[data-active="true"] { @apply bg-accent text-white; }
+.input { @apply w-full rounded-lg border border-line bg-panel2 px-2.5 py-1.5 text-xs text-ink placeholder:text-faint outline-none focus:border-accent; }
+
+table.qt { @apply w-full border-collapse; }
+table.qt th { @apply sticky top-0 z-10 bg-panel text-2xs font-medium uppercase tracking-wider text-faint px-2 py-1.5 text-right whitespace-nowrap border-b border-line; }
+table.qt th:first-child, table.qt td:first-child { @apply text-left pl-3.5; }
+table.qt td { @apply px-2 py-[5px] text-right whitespace-nowrap border-b border-line/50; }
+table.qt tbody tr { @apply hover:bg-panel2 cursor-pointer transition-colors; }
+table.qt th.sortable { @apply cursor-pointer select-none hover:text-ink; }
+
+.flash-up { animation: flashUp 1.2s ease-out; }
+.flash-down { animation: flashDown 1.2s ease-out; }
+@keyframes flashUp { 0% { background: rgb(var(--up) / 0.28); } 100% { background: transparent; } }
+@keyframes flashDown { 0% { background: rgb(var(--down) / 0.28); } 100% { background: transparent; } }
+
+.live-dot { position: relative; }
+.live-dot::after { content: ""; position: absolute; inset: -3px; border-radius: 9999px; background: currentColor; opacity: .35; animation: pulse 1.8s ease-out infinite; }
+@keyframes pulse { 0% { transform: scale(.6); opacity: .5; } 100% { transform: scale(1.8); opacity: 0; } }
+
+.ticker-track { animation: ticker 90s linear infinite; }
+.ticker-track:hover { animation-play-state: paused; }
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+.fade-in { animation: fadeIn .25s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.skeleton { @apply rounded bg-line/60 animate-pulse; }
