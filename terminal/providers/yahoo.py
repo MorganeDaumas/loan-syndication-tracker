@@ -208,12 +208,38 @@ def normalize_quote(q: dict) -> dict:
     return out
 
 
-def _from_chart_meta(sym: str, meta: dict) -> dict:
-    """Build a quote from v8 chart metadata (fallback when the batch quote API fails)."""
+def _prev_close_from_candles(meta: dict, candles: list[dict] | None) -> float | None:
+    """Previous session's close from daily candles: the close of the candle before the session of
+    regularMarketTime (exchange-local dates). Returns None when it cannot be established."""
+    if not candles or not meta.get("regularMarketTime"):
+        return None
+    from datetime import datetime, timezone
+    off = meta.get("gmtoffset") or 0
+
+    def day(t):
+        return datetime.fromtimestamp(t + off, timezone.utc).date()
+    d0 = day(meta["regularMarketTime"])
+    idx = None
+    for i, c in enumerate(candles):
+        if day(c["t"]) == d0:
+            idx = i
+    if idx is None:
+        last = candles[-1]
+        return last["c"] if day(last["t"]) < d0 else None
+    return candles[idx - 1]["c"] if idx >= 1 else None
+
+
+def _from_chart_meta(sym: str, meta: dict, candles: list[dict] | None = None) -> dict:
+    """Build a quote from v8 chart metadata (fallback when the batch quote API fails).
+    Note: for a multi-day chart, meta.chartPreviousClose is the close BEFORE the chart range (e.g. 5 days
+    ago), not the previous session, so it is never used as the previous close here."""
+    prev = meta.get("previousClose")
+    if prev is None:
+        prev = _prev_close_from_candles(meta, candles)
     q = {
         "symbol": sym, "shortName": meta.get("shortName") or meta.get("longName"),
         "regularMarketPrice": meta.get("regularMarketPrice"),
-        "regularMarketPreviousClose": meta.get("previousClose") or meta.get("chartPreviousClose"),
+        "regularMarketPreviousClose": prev,
         "regularMarketDayHigh": meta.get("regularMarketDayHigh"),
         "regularMarketDayLow": meta.get("regularMarketDayLow"),
         "regularMarketVolume": meta.get("regularMarketVolume"),
@@ -261,7 +287,7 @@ async def quotes(symbols: list[str]) -> dict[str, dict]:
             try:
                 c = await chart(s, "5d", "1d")
                 if c and c.get("meta", {}).get("regularMarketPrice") is not None:
-                    out[s] = _from_chart_meta(s, c["meta"])
+                    out[s] = _from_chart_meta(s, c["meta"], c.get("candles"))
             except core.ProviderError:
                 pass
         await asyncio.gather(*(viachart(s) for s in dict.fromkeys(failed_auth)))
@@ -276,7 +302,7 @@ async def quotes(symbols: list[str]) -> dict[str, dict]:
             try:
                 c = await chart(s, "5d", "1d")
                 if c and c.get("meta", {}).get("regularMarketPrice") is not None:
-                    out[s] = _from_chart_meta(s, c["meta"])
+                    out[s] = _from_chart_meta(s, c["meta"], c.get("candles"))
                 else:
                     _unavailable[s] = time.time() + 3600
             except core.ProviderError:
